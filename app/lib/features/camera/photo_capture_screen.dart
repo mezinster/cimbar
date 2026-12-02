@@ -17,9 +17,13 @@ class _PhotoCaptureScreenState extends State<PhotoCaptureScreen> with WidgetsBin
   bool _taking = false;
   // iOS: the photo and preview follow the interface, not the device
   // (an iPad on a table, with rotation lock on, or in a window).
-  late final CaptureOrientationFollower _orientation = CaptureOrientationFollower(onChanged: () {
+  late final CaptureOrientationFollower _orientation = CaptureOrientationFollower(onChanged: _relayout);
+  // Android: re-lays the preview out when the display turns (no lock here).
+  late final DisplayRotationTracker _displayRotation = DisplayRotationTracker(onChanged: _relayout);
+
+  void _relayout() {
     if (mounted) setState(() {});
-  });
+  }
 
   @override
   void initState() {
@@ -35,6 +39,7 @@ class _PhotoCaptureScreenState extends State<PhotoCaptureScreen> with WidgetsBin
       if (c == null) return;
       _controller = null;
       _orientation.detach();
+      _displayRotation.detach();
       c.dispose();
       if (mounted) setState(() {});
     } else if (state == AppLifecycleState.resumed) {
@@ -60,6 +65,7 @@ class _PhotoCaptureScreenState extends State<PhotoCaptureScreen> with WidgetsBin
         return;
       }
       await _orientation.attach(c.lockCaptureOrientation);
+      await _displayRotation.attach(c);
       if (!mounted) {
         c.dispose();
         return;
@@ -74,6 +80,7 @@ class _PhotoCaptureScreenState extends State<PhotoCaptureScreen> with WidgetsBin
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _orientation.dispose();
+    _displayRotation.dispose();
     _controller?.dispose();
     super.dispose();
   }
@@ -100,7 +107,7 @@ class _PhotoCaptureScreenState extends State<PhotoCaptureScreen> with WidgetsBin
   Widget build(BuildContext context) {
     final c = _controller;
     final layoutSize = c != null && c.value.isInitialized
-        ? cameraLayoutSize(c.value, sensorOrientation: c.description.sensorOrientation, upright: _orientation.enabled)
+        ? cameraLayoutSize(c.value)
         : null;
     return Scaffold(
       backgroundColor: Colors.black,

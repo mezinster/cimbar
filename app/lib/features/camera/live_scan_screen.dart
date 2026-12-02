@@ -39,9 +39,14 @@ class _LiveScanScreenState extends ConsumerState<LiveScanScreen> with WidgetsBin
   late final LiveScanController _scan;
   // iOS: keeps the capture turned the way the interface is (an iPad ignores
   // the portrait lock below), so the preview and frames match the screen.
-  late final CaptureOrientationFollower _orientation = CaptureOrientationFollower(onChanged: () {
+  late final CaptureOrientationFollower _orientation = CaptureOrientationFollower(onChanged: _relayout);
+  // Android: the display's rotation, which the overlay turns sensor-oriented
+  // frames by (Android 16 ignores the portrait lock on large screens).
+  late final DisplayRotationTracker _displayRotation = DisplayRotationTracker(onChanged: _relayout);
+
+  void _relayout() {
     if (mounted && !_disposed) setState(() {});
-  });
+  }
 
   @override
   void initState() {
@@ -60,6 +65,7 @@ class _LiveScanScreenState extends ConsumerState<LiveScanScreen> with WidgetsBin
     _disposed = true;
     WidgetsBinding.instance.removeObserver(this);
     _orientation.dispose();
+    _displayRotation.dispose();
     _cameraController?.stopImageStream().catchError((_) {});
     _cameraController?.dispose();
     _debugScrollController.dispose();
@@ -76,6 +82,7 @@ class _LiveScanScreenState extends ConsumerState<LiveScanScreen> with WidgetsBin
       if (cam == null) return;
       _cameraController = null;
       _orientation.detach();
+      _displayRotation.detach();
       cam.stopImageStream().catchError((_) {});
       cam.dispose();
       if (mounted) setState(() {});
@@ -102,6 +109,7 @@ class _LiveScanScreenState extends ConsumerState<LiveScanScreen> with WidgetsBin
       }
       _cameraController = controller;
       await _orientation.attach(controller.lockCaptureOrientation);
+      await _displayRotation.attach(controller);
       if (!mounted || _disposed || !identical(_cameraController, controller)) return;
       setState(() {});
       await controller.startImageStream(_onCameraImage);
@@ -217,9 +225,7 @@ class _LiveScanScreenState extends ConsumerState<LiveScanScreen> with WidgetsBin
     final cam = _cameraController;
     final previewReady = !_disposed && cam != null && cam.value.isInitialized;
     final upright = _orientation.enabled; // iOS frames come turned to the capture orientation
-    final layoutSize = previewReady
-        ? cameraLayoutSize(cam.value, sensorOrientation: cam.description.sensorOrientation, upright: upright)
-        : null;
+    final layoutSize = previewReady ? cameraLayoutSize(cam.value) : null;
 
     return PopScope(
       canPop: true,
@@ -264,7 +270,11 @@ class _LiveScanScreenState extends ConsumerState<LiveScanScreen> with WidgetsBin
                     corners: scanState.isScanning ? scanState.corners : null,
                     sourceImageWidth: scanState.imageWidth ?? cam.value.previewSize!.width.toInt(),
                     sourceImageHeight: scanState.imageHeight ?? cam.value.previewSize!.height.toInt(),
-                    frameRotation: CornersOverlayPainter.frameRotationFor(cam.description.sensorOrientation, upright: upright),
+                    frameRotation: CornersOverlayPainter.frameRotationFor(
+                      cam.description.sensorOrientation,
+                      upright: upright,
+                      displayRotation: _displayRotation.rotation ?? 0,
+                    ),
                   ),
                 ),
               ),

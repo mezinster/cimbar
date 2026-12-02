@@ -22,14 +22,20 @@ class CornersOverlayPainter extends CustomPainter {
   static bool isRotated(int degrees) => degrees == 90 || degrees == 270;
 
   /// The turn the overlay must still apply to an image-stream frame.
-  /// Android delivers frames in the sensor's orientation, so they need the
-  /// sensor's turn. iOS frames are [upright]: camera_avfoundation reports
+  /// Android delivers frames in the sensor's orientation (ImageAnalysis'
+  /// target rotation is metadata only), so a back camera's frame turns by
+  /// `(sensorOrientation - displayRotation)` — the same total
+  /// camera_android_camerax turns its preview by. [displayRotation] is the
+  /// display's rotation from its natural orientation; 0 is the portrait-locked
+  /// phone this used to assume, which Android 16 tablets no longer honour.
+  /// iOS frames are [upright]: camera_avfoundation reports
   /// `sensorOrientation: 90` for every camera but turns its video output to
-  /// the capture orientation, which Live Scan locks to the interface's, so
+  /// the capture orientation, which the screens lock to the interface's, so
   /// a frame is already the way the screen is, portrait or landscape.
   /// (Guessing from the frame's shape, as before, turned a landscape iOS
   /// frame on an iPad held sideways by 90°.)
-  static int frameRotationFor(int sensorOrientation, {required bool upright}) => upright ? 0 : sensorOrientation;
+  static int frameRotationFor(int sensorOrientation, {required bool upright, int displayRotation = 0}) =>
+      upright ? 0 : (sensorOrientation - displayRotation + 360) % 360;
 
   /// Maps one source-frame point to the `BoxFit.contain` preview area:
   /// rotate by [frameRotation], then scale and center.

@@ -28,4 +28,12 @@ void main() {
     expect(src, contains('new PhotoEncoder('));
     expect(src, contains('configureFlutterEngine'));
   });
+
+  test('MainActivity answers displayRotation on the orientation channel', () {
+    // capture_orientation.dart's DisplayRotationTracker reads it to turn the
+    // Live Scan overlay on an Android tablet that ignores the portrait lock.
+    final src = File(activity).readAsStringSync();
+    expect(src, contains('"com.nfcarchiver.cimbar/orientation"'));
+    expect(src, contains('"displayRotation"'));
+  });
 }

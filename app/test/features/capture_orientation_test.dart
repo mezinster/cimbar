@@ -1,3 +1,5 @@
+import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -22,6 +24,101 @@ void main() {
     test('does not depend on how previewSize is reported', () {
       expect(previewBox(const Size(1080, 1920), DeviceOrientation.landscapeLeft), const Size(1920, 1080));
       expect(previewBox(const Size(1080, 1920), DeviceOrientation.portraitUp), const Size(1080, 1920));
+    });
+  });
+
+  group('cameraLayoutSize (both platforms)', () {
+    const back = CameraDescription(name: '0', lensDirection: CameraLensDirection.back, sensorOrientation: 90);
+    CameraValue value(DeviceOrientation device, {DeviceOrientation? locked}) => const CameraValue.uninitialized(back)
+        .copyWith(isInitialized: true, previewSize: const Size(1920, 1080), deviceOrientation: device, lockedCaptureOrientation: locked == null ? const Optional.absent() : Optional.of(locked));
+
+    test('follows the orientation CameraPreview lays out for', () {
+      expect(cameraLayoutSize(value(DeviceOrientation.portraitUp)), const Size(1080, 1920));
+      // An Android tablet held sideways: the plugin reports the interface's
+      // orientation, and the box must be landscape too (it was portrait).
+      expect(cameraLayoutSize(value(DeviceOrientation.landscapeLeft)), const Size(1920, 1080));
+      expect(cameraLayoutSize(value(DeviceOrientation.landscapeRight)), const Size(1920, 1080));
+    });
+
+    test('a capture lock wins over the device orientation (iOS)', () {
+      expect(cameraLayoutSize(value(DeviceOrientation.portraitUp, locked: DeviceOrientation.landscapeRight)), const Size(1920, 1080));
+      expect(cameraLayoutSize(value(DeviceOrientation.landscapeLeft, locked: DeviceOrientation.portraitUp)), const Size(1080, 1920));
+    });
+  });
+
+  group('DisplayRotationTracker', () {
+    const channel = MethodChannel('test/rotation');
+    const back = CameraDescription(name: '0', lensDirection: CameraLensDirection.back, sensorOrientation: 90);
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    late int displayRotation;
+    late int queries;
+
+    setUp(() {
+      displayRotation = 0;
+      queries = 0;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method != 'displayRotation') return null;
+        queries++;
+        return displayRotation;
+      });
+    });
+    tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    ValueNotifier<CameraValue> camera() =>
+        ValueNotifier(const CameraValue.uninitialized(back).copyWith(deviceOrientation: DeviceOrientation.portraitUp));
+
+    Future<void> turn(ValueNotifier<CameraValue> cam, DeviceOrientation o, int degrees) async {
+      displayRotation = degrees;
+      cam.value = cam.value.copyWith(deviceOrientation: o);
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    test('reads the rotation on attach and again on each orientation report', () async {
+      var changed = 0;
+      final t = DisplayRotationTracker(onChanged: () => changed++, channel: channel, enabled: true);
+      final cam = camera();
+      await t.attach(cam);
+      expect(t.rotation, 0);
+      expect(changed, 1);
+
+      await turn(cam, DeviceOrientation.landscapeLeft, 90);
+      expect(t.rotation, 90);
+      // A 180° flip changes no window size, only the orientation report.
+      await turn(cam, DeviceOrientation.landscapeRight, 270);
+      expect(t.rotation, 270);
+      expect(changed, 3);
+
+      // Other value changes (focus, streaming) don't query.
+      final before = queries;
+      cam.value = cam.value.copyWith(isStreamingImages: true);
+      await Future<void>.delayed(Duration.zero);
+      expect(queries, before);
+      t.dispose();
+    });
+
+    test('a detached camera is no longer followed', () async {
+      var changed = 0;
+      final t = DisplayRotationTracker(onChanged: () => changed++, channel: channel, enabled: true);
+      final cam = camera();
+      await t.attach(cam);
+      t.detach();
+      await turn(cam, DeviceOrientation.landscapeLeft, 90);
+      expect(changed, 1);
+      expect(t.rotation, 0);
+    });
+
+    test('disabled (not Android): never queries', () async {
+      final t = DisplayRotationTracker(onChanged: () {}, channel: channel, enabled: false);
+      await t.attach(camera());
+      expect(queries, 0);
+      expect(t.rotation, isNull);
+    });
+
+    test('no platform answer: rotation stays null', () async {
+      final t = DisplayRotationTracker(onChanged: () {}, channel: const MethodChannel('test/none'), enabled: true);
+      await t.attach(camera());
+      expect(t.rotation, isNull);
+      t.dispose();
     });
   });
 
