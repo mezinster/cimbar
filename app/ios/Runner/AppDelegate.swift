@@ -17,5 +17,8 @@ import UIKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PhotoEncoder") {
       photoEncoder.register(with: registrar.messenger())
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "OrientationChannel") {
+      OrientationChannel.shared.register(with: registrar.messenger())
+    }
   }
 }

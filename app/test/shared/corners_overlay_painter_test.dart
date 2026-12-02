@@ -46,17 +46,28 @@ void main() {
     expect(map(640, 360, 0), const Offset(640 * scale, oy + 360 * scale));
   });
 
-  test('an upright portrait frame is not rotated again (iOS)', () {
+  test('iOS frames are upright: no turn, portrait or landscape', () {
     // camera_avfoundation reports sensorOrientation 90 for every camera but
-    // rotates the video output to the (portrait-locked) device orientation,
-    // so its image-stream frames arrive upright: 720x1280 here. Rotating them
-    // again turned the quad 90 degrees and shrank it to 0.5625x (IMG_3003).
-    Offset up(double x, double y) => CornersOverlayPainter.mapPoint(x, y, canvas, 720, 1280, 90);
+    // turns its output to the (locked) capture orientation, so frames arrive
+    // the way the screen is. Turning a portrait frame again rotated the quad
+    // 90 degrees and shrank it (IMG_3003); turning a landscape one did the
+    // same on an iPad held sideways.
+    expect(CornersOverlayPainter.frameRotationFor(90, upright: true), 0);
+    expect(CornersOverlayPainter.frameRotationFor(90, upright: false), 90);
+    expect(CornersOverlayPainter.frameRotationFor(270, upright: false), 270);
+
+    Offset up(double x, double y) => CornersOverlayPainter.mapPoint(x, y, canvas, 720, 1280, 0);
     expect(up(0, 0), const Offset(0, 0)); // TL stays top-left
-    expect(up(720, 0), const Offset(720, 0));
-    expect(up(0, 1280), const Offset(0, 1280));
     expect(up(720, 1280), const Offset(720, 1280));
     expect(up(360, 640), const Offset(360, 640));
+
+    // Landscape 1280x720 frame on a landscape 1280x720 canvas: identity.
+    const land = Size(1280, 720);
+    Offset side(double x, double y) => CornersOverlayPainter.mapPoint(x, y, land, 1280, 720, 0);
+    expect(side(0, 0), const Offset(0, 0));
+    expect(side(1280, 0), const Offset(1280, 0));
+    expect(side(0, 720), const Offset(0, 720));
+    expect(side(640, 360), const Offset(640, 360));
   });
 
   test('isRotated matches the mapping the painter uses', () {
