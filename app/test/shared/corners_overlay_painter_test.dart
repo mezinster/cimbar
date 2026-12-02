@@ -70,6 +70,29 @@ void main() {
     expect(side(640, 360), const Offset(640, 360));
   });
 
+  test('Android frames turn by sensor minus display rotation', () {
+    // The camera plugin turns its preview by the same total, so the quad
+    // stays on the barcode when an Android tablet ignores the portrait lock.
+    int rot(int sensor, int display) => CornersOverlayPainter.frameRotationFor(sensor, upright: false, displayRotation: display);
+    expect(rot(90, 0), 90); // phone in portrait, as before
+    expect(rot(90, 90), 0); // turned left: the landscape frame is upright
+    expect(rot(90, 180), 270);
+    expect(rot(90, 270), 180); // turned right: upside down until turned
+    // A tablet whose natural orientation is landscape, sensor 0.
+    expect(rot(0, 0), 0);
+    expect(rot(0, 90), 270);
+    expect(rot(0, 270), 90);
+    // iOS ignores the display rotation.
+    expect(CornersOverlayPainter.frameRotationFor(90, upright: true, displayRotation: 90), 0);
+
+    // Phone turned left (sensor 90, display 90): a landscape frame on a
+    // landscape canvas maps straight across.
+    const land = Size(1280, 720);
+    expect(CornersOverlayPainter.mapPoint(0, 0, land, 1280, 720, rot(90, 90)), Offset.zero);
+    // Turned right: 180°, the frame origin lands bottom-right.
+    expect(CornersOverlayPainter.mapPoint(0, 0, land, 1280, 720, rot(90, 270)), const Offset(1280, 720));
+  });
+
   test('isRotated matches the mapping the painter uses', () {
     expect(CornersOverlayPainter.isRotated(90), isTrue);
     expect(CornersOverlayPainter.isRotated(270), isTrue);

@@ -5,11 +5,13 @@ import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// iOS only: `current` answers the window scene's interface orientation and
-/// the native side calls `changed` when it turns (`ios/Runner/SceneDelegate.swift`).
+/// iOS: `current` answers the window scene's interface orientation and the
+/// native side calls `changed` when it turns (`ios/Runner/SceneDelegate.swift`).
 /// Both are named as the camera plugin's [DeviceOrientation] (the
 /// `UIDeviceOrientation` sense), so interface landscape-left arrives as
 /// `landscapeRight` and can be handed straight to `lockCaptureOrientation`.
+/// Android: `displayRotation` answers the display's rotation from its natural
+/// orientation in degrees (`MainActivity.java`).
 const interfaceOrientationChannel = MethodChannel('com.nfcarchiver.cimbar/orientation');
 
 DeviceOrientation? parseDeviceOrientation(Object? name) => switch (name) {
@@ -22,30 +24,92 @@ DeviceOrientation? parseDeviceOrientation(Object? name) => switch (name) {
 
 bool isLandscape(DeviceOrientation o) => o == DeviceOrientation.landscapeLeft || o == DeviceOrientation.landscapeRight;
 
-/// The box an iOS preview is laid out in before `BoxFit.contain`.
-/// camera_avfoundation reports [previewSize] in the sensor's landscape terms
-/// whatever the orientation, but turns the texture (and the image stream) to
+/// The box a preview is laid out in before `BoxFit.contain`. Both camera
+/// plugins report [previewSize] in the sensor's landscape terms whatever the
+/// orientation, but `CameraPreview` shows the picture turned to
 /// [orientation], so the box takes that shape: a portrait box for a landscape
-/// capture squeezed the picture to 9:16 and shrank it on an iPad held sideways.
+/// one squeezed the picture to 9:16 and shrank it (an iPad or an Android
+/// tablet held sideways, or Photo Capture on a phone in landscape).
 Size previewBox(Size previewSize, DeviceOrientation orientation) {
   final long = math.max(previewSize.width, previewSize.height);
   final short = math.min(previewSize.width, previewSize.height);
   return isLandscape(orientation) ? Size(long, short) : Size(short, long);
 }
 
-/// What an iOS capture's buffers are turned to: the lock when one is set,
-/// otherwise the plugin's own (physical) device orientation.
-DeviceOrientation iosCaptureOrientation(CameraValue v) => v.lockedCaptureOrientation ?? v.deviceOrientation;
+/// The orientation `CameraPreview` lays the picture out for: the lock when
+/// one is set, otherwise the plugin's device orientation — the physical one
+/// on iOS (hence [CaptureOrientationFollower]), the interface's on Android
+/// (camera_android_camerax derives it from the display rotation).
+DeviceOrientation captureOrientation(CameraValue v) => v.lockedCaptureOrientation ?? v.deviceOrientation;
 
 /// The size a camera preview is laid out at before `BoxFit.contain` scales
-/// it to the screen. iOS: shaped by the capture orientation ([previewBox]).
-/// Android: the sensor's landscape size turned to portrait when the sensor is
-/// mounted at 90/270 (the screen is portrait-locked there and the plugin
-/// turns its preview to match), as the screens always did.
-Size cameraLayoutSize(CameraValue v, {required int sensorOrientation, required bool upright}) {
-  final size = v.previewSize!;
-  if (upright) return previewBox(size, iosCaptureOrientation(v));
-  return sensorOrientation % 180 == 90 ? Size(size.height, size.width) : size;
+/// it to the screen, on both platforms. (Android used to swap by the sensor
+/// mount alone, which is right only while the screen is portrait: Android 16
+/// ignores the portrait lock on large screens, and Photo Capture never had one.)
+Size cameraLayoutSize(CameraValue v) => previewBox(v.previewSize!, captureOrientation(v));
+
+/// The display's rotation from its natural orientation (Android), kept up
+/// to date while a camera is attached. The camera plugin reports a new
+/// device orientation whenever the display turns (including a 180° flip,
+/// which changes no window size), so each report triggers a new query.
+class DisplayRotationTracker {
+  DisplayRotationTracker({
+    required this.onChanged,
+    MethodChannel channel = interfaceOrientationChannel,
+    bool? enabled,
+  })  : _channel = channel,
+        enabled = enabled ?? (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
+
+  /// Called after each orientation report, once the rotation is re-read.
+  final VoidCallback onChanged;
+  final bool enabled;
+  final MethodChannel _channel;
+
+  ValueListenable<CameraValue>? _camera;
+  DeviceOrientation? _seen;
+  int _query = 0;
+
+  /// Degrees (0/90/180/270), or null until known.
+  int? rotation;
+
+  Future<void> attach(ValueListenable<CameraValue> camera) async {
+    if (!enabled) return;
+    detach();
+    _camera = camera;
+    _seen = camera.value.deviceOrientation;
+    camera.addListener(_onValue);
+    await _refresh();
+  }
+
+  void _onValue() {
+    final o = _camera?.value.deviceOrientation;
+    if (o == null || o == _seen) return;
+    _seen = o;
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final q = ++_query;
+    int? r;
+    try {
+      r = await _channel.invokeMethod<int>('displayRotation');
+    } on PlatformException {
+      r = null;
+    } on MissingPluginException {
+      r = null;
+    }
+    if (q != _query || _camera == null) return; // superseded or detached
+    rotation = r;
+    onChanged();
+  }
+
+  void detach() {
+    _camera?.removeListener(_onValue);
+    _camera = null;
+    _query++;
+  }
+
+  void dispose() => detach();
 }
 
 /// The interface orientation as the iOS runner reports it. One instance owns
