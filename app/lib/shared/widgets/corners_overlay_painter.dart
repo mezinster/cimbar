@@ -3,57 +3,52 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 /// Draws the static aiming square and, when known, the located finder quad.
-/// Maps camera-frame coordinates to the screen for a BoxFit.contain preview
-/// rotated by [sensorOrientation] (landscape sensor shown in portrait).
+/// Maps camera-frame coordinates to the screen for a BoxFit.contain preview,
+/// turning the frame by [frameRotation] first (see [frameRotationFor]).
 class CornersOverlayPainter extends CustomPainter {
   final Float64List? corners; // tl,tr,bl,br as x,y pairs (frame px)
   final int sourceImageWidth;
   final int sourceImageHeight;
-  final int sensorOrientation;
+  final int frameRotation;
 
-  CornersOverlayPainter({required this.corners, required this.sourceImageWidth, required this.sourceImageHeight, required this.sensorOrientation});
+  CornersOverlayPainter({required this.corners, required this.sourceImageWidth, required this.sourceImageHeight, required this.frameRotation});
 
   Offset _map(double x, double y, Size size) =>
-      mapPoint(x, y, size, sourceImageWidth, sourceImageHeight, sensorOrientation);
+      mapPoint(x, y, size, sourceImageWidth, sourceImageHeight, frameRotation);
 
-  /// True when a [sensorOrientation] turns the source frame's axes, so the
+  /// True when a rotation of [degrees] turns the source frame's axes, so the
   /// preview is laid out with width and height swapped. The screen's preview
   /// sizing must use the same rule as this painter or the overlay drifts.
-  static bool isRotated(int sensorOrientation) => sensorOrientation == 90 || sensorOrientation == 270;
+  static bool isRotated(int degrees) => degrees == 90 || degrees == 270;
 
-  /// The turn the overlay must still apply to an image-stream frame of
-  /// [sourceW]×[sourceH]. Android delivers frames in the sensor's landscape
-  /// orientation, so a 90/270 sensor needs the turn. camera_avfoundation
-  /// reports `sensorOrientation: 90` for every iOS camera but rotates its
-  /// video output to the device orientation, and Live Scan is portrait-locked,
-  /// so iOS frames arrive already upright (taller than wide): turning them
-  /// again rotated the quad 90° and shrank it. A portrait-shaped frame is
-  /// therefore taken as already upright.
-  @visibleForTesting
-  static int frameRotation(int sensorOrientation, int sourceW, int sourceH) =>
-      isRotated(sensorOrientation) && sourceH > sourceW ? 0 : sensorOrientation;
+  /// The turn the overlay must still apply to an image-stream frame.
+  /// Android delivers frames in the sensor's orientation, so they need the
+  /// sensor's turn. iOS frames are [upright]: camera_avfoundation reports
+  /// `sensorOrientation: 90` for every camera but turns its video output to
+  /// the capture orientation, which Live Scan locks to the interface's, so
+  /// a frame is already the way the screen is, portrait or landscape.
+  /// (Guessing from the frame's shape, as before, turned a landscape iOS
+  /// frame on an iPad held sideways by 90°.)
+  static int frameRotationFor(int sensorOrientation, {required bool upright}) => upright ? 0 : sensorOrientation;
 
   /// Maps one source-frame point to the `BoxFit.contain` preview area:
-  /// rotate by [sensorOrientation], then scale and center.
-  /// 90 deg CW is `(x, y) -> (H - y, x)`. The previous overlay painter used
-  /// the CCW mapping and was never validated on a device; confirm on the
-  /// first device run.
+  /// rotate by [frameRotation], then scale and center.
+  /// 90 deg CW is `(x, y) -> (H - y, x)`.
   @visibleForTesting
-  static Offset mapPoint(double x, double y, Size size, int sourceW, int sourceH, int sensorOrientation) {
-    sensorOrientation = frameRotation(sensorOrientation, sourceW, sourceH);
-    final rotated = isRotated(sensorOrientation);
+  static Offset mapPoint(double x, double y, Size size, int sourceW, int sourceH, int frameRotation) {
+    final rotated = isRotated(frameRotation);
     final rw = rotated ? sourceH.toDouble() : sourceW.toDouble();
     final rh = rotated ? sourceW.toDouble() : sourceH.toDouble();
     final scale = (size.width / rw < size.height / rh) ? size.width / rw : size.height / rh; // contain
     final ox = (size.width - rw * scale) / 2, oy = (size.height - rh * scale) / 2;
     double rx, ry;
-    if (sensorOrientation == 90) {
+    if (frameRotation == 90) {
       rx = sourceH - y;
       ry = x;
-    } else if (sensorOrientation == 270) {
+    } else if (frameRotation == 270) {
       rx = y;
       ry = sourceW - x;
-    } else if (sensorOrientation == 180) {
+    } else if (frameRotation == 180) {
       rx = sourceW - x;
       ry = sourceH - y;
     } else {
@@ -97,5 +92,5 @@ class CornersOverlayPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(CornersOverlayPainter old) =>
-      old.corners != corners || old.sourceImageWidth != sourceImageWidth || old.sourceImageHeight != sourceImageHeight || old.sensorOrientation != sensorOrientation;
+      old.corners != corners || old.sourceImageWidth != sourceImageWidth || old.sourceImageHeight != sourceImageHeight || old.frameRotation != frameRotation;
 }

@@ -1,6 +1,8 @@
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 
+import 'capture_orientation.dart';
+
 /// Full-screen still capture; pops with the JPEG bytes (or null on cancel).
 class PhotoCaptureScreen extends StatefulWidget {
   const PhotoCaptureScreen({super.key});
@@ -13,6 +15,11 @@ class _PhotoCaptureScreenState extends State<PhotoCaptureScreen> with WidgetsBin
   CameraController? _controller;
   String? _error;
   bool _taking = false;
+  // iOS: the photo and preview follow the interface, not the device
+  // (an iPad on a table, with rotation lock on, or in a window).
+  late final CaptureOrientationFollower _orientation = CaptureOrientationFollower(onChanged: () {
+    if (mounted) setState(() {});
+  });
 
   @override
   void initState() {
@@ -27,6 +34,7 @@ class _PhotoCaptureScreenState extends State<PhotoCaptureScreen> with WidgetsBin
       final c = _controller;
       if (c == null) return;
       _controller = null;
+      _orientation.detach();
       c.dispose();
       if (mounted) setState(() {});
     } else if (state == AppLifecycleState.resumed) {
@@ -51,6 +59,11 @@ class _PhotoCaptureScreenState extends State<PhotoCaptureScreen> with WidgetsBin
         c.dispose();
         return;
       }
+      await _orientation.attach(c.lockCaptureOrientation);
+      if (!mounted) {
+        c.dispose();
+        return;
+      }
       setState(() => _controller = c);
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
@@ -60,6 +73,7 @@ class _PhotoCaptureScreenState extends State<PhotoCaptureScreen> with WidgetsBin
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _orientation.dispose();
     _controller?.dispose();
     super.dispose();
   }
@@ -85,16 +99,19 @@ class _PhotoCaptureScreenState extends State<PhotoCaptureScreen> with WidgetsBin
   @override
   Widget build(BuildContext context) {
     final c = _controller;
+    final layoutSize = c != null && c.value.isInitialized
+        ? cameraLayoutSize(c.value, sensorOrientation: c.description.sensorOrientation, upright: _orientation.enabled)
+        : null;
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(children: [
-        if (c != null && c.value.isInitialized)
+        if (c != null && layoutSize != null)
           Positioned.fill(
             child: FittedBox(
               fit: BoxFit.contain,
               child: SizedBox(
-                width: c.value.previewSize!.height,
-                height: c.value.previewSize!.width,
+                width: layoutSize.width,
+                height: layoutSize.height,
                 child: CameraPreview(c),
               ),
             ),

@@ -14,6 +14,7 @@ import '../../shared/widgets/corners_overlay_painter.dart';
 import '../../shared/widgets/file_actions.dart';
 import '../../shared/widgets/passphrase_prompt.dart';
 import '../../shared/widgets/result_card.dart';
+import 'capture_orientation.dart';
 import 'live_scan_controller.dart';
 
 class LiveScanScreen extends ConsumerStatefulWidget {
@@ -36,6 +37,11 @@ class _LiveScanScreenState extends ConsumerState<LiveScanScreen> with WidgetsBin
   // Captured once in initState: `ref` is invalid inside dispose() because
   // flutter_riverpod's StatefulElement.unmount runs before State.dispose.
   late final LiveScanController _scan;
+  // iOS: keeps the capture turned the way the interface is (an iPad ignores
+  // the portrait lock below), so the preview and frames match the screen.
+  late final CaptureOrientationFollower _orientation = CaptureOrientationFollower(onChanged: () {
+    if (mounted && !_disposed) setState(() {});
+  });
 
   @override
   void initState() {
@@ -53,6 +59,7 @@ class _LiveScanScreenState extends ConsumerState<LiveScanScreen> with WidgetsBin
   void dispose() {
     _disposed = true;
     WidgetsBinding.instance.removeObserver(this);
+    _orientation.dispose();
     _cameraController?.stopImageStream().catchError((_) {});
     _cameraController?.dispose();
     _debugScrollController.dispose();
@@ -68,6 +75,7 @@ class _LiveScanScreenState extends ConsumerState<LiveScanScreen> with WidgetsBin
       final cam = _cameraController;
       if (cam == null) return;
       _cameraController = null;
+      _orientation.detach();
       cam.stopImageStream().catchError((_) {});
       cam.dispose();
       if (mounted) setState(() {});
@@ -93,6 +101,8 @@ class _LiveScanScreenState extends ConsumerState<LiveScanScreen> with WidgetsBin
         return;
       }
       _cameraController = controller;
+      await _orientation.attach(controller.lockCaptureOrientation);
+      if (!mounted || _disposed || !identical(_cameraController, controller)) return;
       setState(() {});
       await controller.startImageStream(_onCameraImage);
     } catch (e) {
@@ -206,7 +216,10 @@ class _LiveScanScreenState extends ConsumerState<LiveScanScreen> with WidgetsBin
 
     final cam = _cameraController;
     final previewReady = !_disposed && cam != null && cam.value.isInitialized;
-    final previewSwapped = previewReady && CornersOverlayPainter.isRotated(cam.description.sensorOrientation);
+    final upright = _orientation.enabled; // iOS frames come turned to the capture orientation
+    final layoutSize = previewReady
+        ? cameraLayoutSize(cam.value, sensorOrientation: cam.description.sensorOrientation, upright: upright)
+        : null;
 
     return PopScope(
       canPop: true,
@@ -222,11 +235,10 @@ class _LiveScanScreenState extends ConsumerState<LiveScanScreen> with WidgetsBin
                 child: FittedBox(
                   fit: BoxFit.contain,
                   child: SizedBox(
-                    // Swap only when the sensor turns the axes — the same rule
-                    // CornersOverlayPainter maps with, so the overlay and the
-                    // preview always agree.
-                    width: previewSwapped ? cam.value.previewSize!.height : cam.value.previewSize!.width,
-                    height: previewSwapped ? cam.value.previewSize!.width : cam.value.previewSize!.height,
+                    // The same turn CornersOverlayPainter maps with, so the
+                    // overlay and the preview always agree.
+                    width: layoutSize!.width,
+                    height: layoutSize.height,
                     child: CameraPreview(cam),
                   ),
                 ),
@@ -252,7 +264,7 @@ class _LiveScanScreenState extends ConsumerState<LiveScanScreen> with WidgetsBin
                     corners: scanState.isScanning ? scanState.corners : null,
                     sourceImageWidth: scanState.imageWidth ?? cam.value.previewSize!.width.toInt(),
                     sourceImageHeight: scanState.imageHeight ?? cam.value.previewSize!.height.toInt(),
-                    sensorOrientation: cam.description.sensorOrientation,
+                    frameRotation: CornersOverlayPainter.frameRotationFor(cam.description.sensorOrientation, upright: upright),
                   ),
                 ),
               ),
