@@ -211,4 +211,19 @@ void main() {
       expect(swift, contains('"decodePixels"'));
     });
   });
+
+  group('interface orientation channel', () {
+    test('SceneDelegate never calls super for the window scene geometry callbacks', () {
+      // FlutterSceneDelegate doesn't implement them (they are optional in
+      // UIWindowSceneDelegate), so super is an unrecognized selector: build
+      // 199 crashed at launch on an iPad.
+      final swift = read('ios/Runner/SceneDelegate.swift');
+      expect(swift, contains('didUpdateEffectiveGeometry'));
+      expect(swift, isNot(contains('super.windowScene(')));
+    });
+
+    test('OrientationChannel is registered', () {
+      expect(read('ios/Runner/AppDelegate.swift'), contains('registrar(forPlugin: "OrientationChannel")'));
+    });
+  });
 }
