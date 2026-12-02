@@ -2,7 +2,11 @@ import Flutter
 import UIKit
 
 class SceneDelegate: FlutterSceneDelegate {
-  // FlutterSceneDelegate implements both (it forwards them to plugins), so call super.
+  // UIWindowSceneDelegate declares both as optional and FlutterSceneDelegate
+  // does not implement either (Flutter 3.44.8), so Swift wants `override` but
+  // there is nothing to call: a `super` call is an unrecognized selector and
+  // crashed build 199 at launch on iPadOS 27. test/ios_project_test.dart
+  // guards against bringing the super calls back.
 
   override func windowScene(
     _ windowScene: UIWindowScene,
@@ -10,9 +14,6 @@ class SceneDelegate: FlutterSceneDelegate {
     interfaceOrientation previousInterfaceOrientation: UIInterfaceOrientation,
     traitCollection previousTraitCollection: UITraitCollection
   ) {
-    super.windowScene(
-      windowScene, didUpdate: previousCoordinateSpace,
-      interfaceOrientation: previousInterfaceOrientation, traitCollection: previousTraitCollection)
     OrientationChannel.shared.send(windowScene.interfaceOrientation)
   }
 
@@ -21,7 +22,6 @@ class SceneDelegate: FlutterSceneDelegate {
     _ windowScene: UIWindowScene,
     didUpdateEffectiveGeometry previousEffectiveGeometry: UIWindowScene.Geometry
   ) {
-    super.windowScene(windowScene, didUpdateEffectiveGeometry: previousEffectiveGeometry)
     OrientationChannel.shared.send(windowScene.effectiveGeometry.interfaceOrientation)
   }
 }
