@@ -26,7 +26,7 @@ CimBar გადასცემს ფაილს ან ტექსტურ 
 
     ---
 
-    CimBar iPhone-ისა და iPad-ისთვის ამჟამად TestFlight-ზე იტესტება.
+    CimBar Scanner iPhone-ისა და iPad-ისთვის — App Store-ში.
 
     [:octicons-arrow-right-24: აპის მიღება](get.md#iphone)
 

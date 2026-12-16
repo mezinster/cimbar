@@ -20,4 +20,4 @@
 
 ## iPhone и iPad { #iphone }
 
-**CimBar** для iPhone и iPad (iOS 15 или новее) проходит тестирование в Apple **TestFlight** и пока не опубликован в App Store. До тех пор [веб-приложение](#web-app) работает в Safari на iPhone и iPad, включая сканирование камерой.
+**[CimBar Scanner](https://apps.apple.com/app/id6834910809)** доступен в App Store для iPhone и iPad с iOS 15 или новее. [Веб-приложение](#web-app) тоже работает в Safari на iPhone и iPad, включая сканирование камерой.

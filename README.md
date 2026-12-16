@@ -66,9 +66,9 @@ The web app is deployed to `https://nfcarchiver.com/cimbar/` by the manual GitHu
 
 The `app/` directory contains a Flutter app, **CimBar Scanner** (application id `com.nfcarchiver.cimbar`), that sends and receives CimBar-XL barcodes on the phone. It encodes text or a file and shows the barcode full screen or shares it as a GIF, and it decodes via GIF import, in-app photo capture, or live camera scanning — so two phones can exchange a file with no network at all.
 
-**iOS:** the same Flutter app builds for iOS 14 or newer (`app/ios/`, bundle id `com.nfcarchiver.cimbar`, shown as "CimBar"), including a Share Extension for sending GIFs to it from Photos, Files or other apps. It is compile-checked in CI (*Build iOS (unsigned)*) but not signed or distributed yet. To run it on your own iPhone, open `app/ios/Runner.xcworkspace` in Xcode on a Mac, set your team for both targets (Runner and ShareExtension) and an App Group of your own, then run.
+**iOS:** the same Flutter app builds for iOS 15 or newer (`app/ios/`, bundle id `com.nfcarchiver.cimbar`, shown as "CimBar"), including a Share Extension for sending GIFs to it from Photos, Files or other apps. It is on the [App Store](https://apps.apple.com/app/id6834910809) as **CimBar Scanner**, for iPhone and iPad. CI only compile-checks it (*Build iOS (unsigned)*); signed builds are uploaded by hand (see `CLAUDE.md`). To run it on your own iPhone, open `app/ios/Runner.xcworkspace` in Xcode on a Mac, set your team for both targets (Runner and ShareExtension) and an App Group of your own, then run.
 
-**Install:** APKs are attached to each [GitHub release](https://github.com/mezinster/cimbar/releases); the app is being submitted to [F-Droid](https://f-droid.org/), which builds it from source with the recipe in `fdroid/com.nfcarchiver.cimbar.yml`. The only permission it requests is the camera — no internet, no storage. Up to 0.10.1 the app id was `com.cimbar.scanner`: 0.11.0 installs as a separate app next to it, so save any decoded files you need from the old one, then uninstall it.
+**Install:** on Android from [F-Droid](https://f-droid.org/packages/com.nfcarchiver.cimbar/), which builds it from source with the recipe in `fdroid/com.nfcarchiver.cimbar.yml`, or as the APK attached to each [GitHub release](https://github.com/mezinster/cimbar/releases); on iPhone and iPad from the [App Store](https://apps.apple.com/app/id6834910809). The only permission it requests is the camera — no internet, no storage. Up to 0.10.1 the app id was `com.cimbar.scanner`: 0.11.0 installs as a separate app next to it, so save any decoded files you need from the old one, then uninstall it.
 
 ### Features
 
@@ -229,7 +229,7 @@ The suite (452 tests) covers GF(256) arithmetic, Reed-Solomon encode/decode, the
 
 **Android App:** Requires Android 7.0+ (API 24). Built with Flutter 3.44+.
 
-**iOS App:** Requires iOS 14+; not distributed yet (see above).
+**iOS App:** Requires iOS 15+; on the [App Store](https://apps.apple.com/app/id6834910809) as CimBar Scanner.
 
 ---
 

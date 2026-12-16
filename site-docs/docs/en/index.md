@@ -26,7 +26,7 @@ CimBar sends a file or a text message from one screen to a camera as an animated
 
     ---
 
-    CimBar for iPhone and iPad is being tested on TestFlight.
+    CimBar Scanner for iPhone and iPad, on the App Store.
 
     [:octicons-arrow-right-24: Get the app](get.md#iphone)
 

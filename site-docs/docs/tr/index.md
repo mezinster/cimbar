@@ -26,7 +26,7 @@ CimBar, bir dosyayı veya metin mesajını renkli şekillerden oluşan animasyon
 
     ---
 
-    iPhone ve iPad için CimBar, TestFlight'ta test ediliyor.
+    iPhone ve iPad için CimBar Scanner, App Store'da.
 
     [:octicons-arrow-right-24: Uygulamayı edinin](get.md#iphone)
 

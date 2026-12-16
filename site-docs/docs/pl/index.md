@@ -26,7 +26,7 @@ CimBar wysyła plik lub wiadomość tekstową z jednego ekranu do aparatu jako a
 
     ---
 
-    CimBar na iPhone'a i iPada jest testowany w TestFlight.
+    CimBar Scanner na iPhone'a i iPada — w App Store.
 
     [:octicons-arrow-right-24: Pobierz aplikację](get.md#iphone)
 

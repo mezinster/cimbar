@@ -20,4 +20,4 @@
 
 ## iPhone და iPad { #iphone }
 
-**CimBar** iPhone-ისა და iPad-ისთვის (iOS 15 ან უფრო ახალი) ამჟამად Apple-ის **TestFlight**-ზე იტესტება და App Store-ში ჯერ არ არის. მანამდე [ვებ-აპი](#web-app) მუშაობს Safari-ში iPhone-სა და iPad-ზე, კამერით სკანირების ჩათვლით.
+**[CimBar Scanner](https://apps.apple.com/app/id6834910809)** ხელმისაწვდომია App Store-ში iPhone-ისა და iPad-ისთვის (iOS 15 ან უფრო ახალი). [ვებ-აპი](#web-app) ასევე მუშაობს Safari-ში iPhone-სა და iPad-ზე, კამერით სკანირების ჩათვლით.
