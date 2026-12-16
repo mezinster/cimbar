@@ -20,4 +20,4 @@ Wersje do 0.10.1 miały inny identyfikator aplikacji (`com.cimbar.scanner`). Now
 
 ## iPhone i iPad { #iphone }
 
-**CimBar** na iPhone'a i iPada (iOS 15 lub nowszy) jest testowany w Apple **TestFlight** i nie ma go jeszcze w App Store. Do tego czasu [aplikacja internetowa](#web-app) działa w Safari na iPhonie i iPadzie, łącznie ze skanowaniem aparatem.
+**[CimBar Scanner](https://apps.apple.com/app/id6834910809)** jest w App Store, na iPhone'a i iPada z iOS 15 lub nowszym. [Aplikacja internetowa](#web-app) też działa w Safari na iPhonie i iPadzie, łącznie ze skanowaniem aparatem.

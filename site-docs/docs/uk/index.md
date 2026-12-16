@@ -26,7 +26,7 @@ CimBar передає файл або текстове повідомлення 
 
     ---
 
-    CimBar для iPhone та iPad проходить тестування в TestFlight.
+    CimBar Scanner для iPhone та iPad — в App Store.
 
     [:octicons-arrow-right-24: Завантажити застосунок](get.md#iphone)
 

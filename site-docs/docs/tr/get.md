@@ -20,4 +20,4 @@ Uygulamanın adı **CimBar Scanner**. Android 7.0 veya üstünü gerektirir. Tek
 
 ## iPhone ve iPad { #iphone }
 
-iPhone ve iPad için **CimBar** (iOS 15 veya üstü) Apple'ın **TestFlight** platformunda test aşamasındadır ve henüz App Store'da yoktur. O zamana kadar [web uygulaması](#web-app), kamerayla tarama dahil, iPhone ve iPad'de Safari'de çalışır.
+**[CimBar Scanner](https://apps.apple.com/app/id6834910809)** App Store'da; iOS 15 veya üstü yüklü iPhone ve iPad içindir. [Web uygulaması](#web-app) da, kamerayla tarama dahil, iPhone ve iPad'de Safari'de çalışır.

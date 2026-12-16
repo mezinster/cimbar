@@ -20,4 +20,4 @@ Versions up to 0.10.1 had a different app ID (`com.cimbar.scanner`). Later versi
 
 ## iPhone and iPad { #iphone }
 
-**CimBar** for iPhone and iPad (iOS 15 or later) is in testing on Apple's **TestFlight** and is not yet on the App Store. Until it is, the [web app](#web-app) works in Safari on iPhone and iPad, camera scanning included.
+**[CimBar Scanner](https://apps.apple.com/app/id6834910809)** is on the App Store, for iPhone and iPad with iOS 15 or later. The [web app](#web-app) also works in Safari on iPhone and iPad, camera scanning included.

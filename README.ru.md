@@ -66,9 +66,9 @@ GIF содержит N исходных кадров плюс около 25% д�
 
 В каталоге `app/` — приложение на Flutter **CimBar Scanner** (application id `com.nfcarchiver.cimbar`), которое отправляет и принимает штрих-коды CimBar-XL на телефоне. Оно кодирует текст или файл и показывает штрих-код на весь экран или делится им как GIF, а декодирует через импорт GIF, съёмку фото в приложении или живое сканирование камерой — так два телефона могут обменяться файлом вообще без сети.
 
-**iOS:** то же приложение на Flutter собирается для iOS 14 и новее (`app/ios/`, bundle id `com.nfcarchiver.cimbar`, на экране — «CimBar»), включая Share Extension для отправки в него GIF из «Фото», «Файлов» и других приложений. Сборка проверяется в CI (*Build iOS (unsigned)*), но пока не подписывается и не распространяется. Чтобы запустить его на своём iPhone, откройте `app/ios/Runner.xcworkspace` в Xcode на Mac, укажите свою команду для обеих целей (Runner и ShareExtension) и свою App Group, затем запустите.
+**iOS:** то же приложение на Flutter собирается для iOS 15 и новее (`app/ios/`, bundle id `com.nfcarchiver.cimbar`, на экране — «CimBar»), включая Share Extension для отправки в него GIF из «Фото», «Файлов» и других приложений. Оно опубликовано в [App Store](https://apps.apple.com/app/id6834910809) как **CimBar Scanner** для iPhone и iPad. CI только проверяет сборку (*Build iOS (unsigned)*); подписанные сборки загружаются вручную (см. `CLAUDE.md`). Чтобы запустить его на своём iPhone, откройте `app/ios/Runner.xcworkspace` в Xcode на Mac, укажите свою команду для обеих целей (Runner и ShareExtension) и свою App Group, затем запустите.
 
-**Установка:** APK прикреплены к каждому [релизу на GitHub](https://github.com/mezinster/cimbar/releases); приложение подано в [F-Droid](https://f-droid.org/), который собирает его из исходников по рецепту `fdroid/com.nfcarchiver.cimbar.yml`. Единственное запрашиваемое разрешение — камера: ни интернета, ни хранилища. До 0.10.1 app id был `com.cimbar.scanner`: 0.11.0 устанавливается рядом как отдельное приложение, так что сохраните нужные декодированные файлы из старого и удалите его.
+**Установка:** на Android — из [F-Droid](https://f-droid.org/packages/com.nfcarchiver.cimbar/), который собирает его из исходников по рецепту `fdroid/com.nfcarchiver.cimbar.yml`, или APK, прикреплённый к каждому [релизу на GitHub](https://github.com/mezinster/cimbar/releases); на iPhone и iPad — из [App Store](https://apps.apple.com/app/id6834910809). Единственное запрашиваемое разрешение — камера: ни интернета, ни хранилища. До 0.10.1 app id был `com.cimbar.scanner`: 0.11.0 устанавливается рядом как отдельное приложение, так что сохраните нужные декодированные файлы из старого и удалите его.
 
 ### Возможности
 
@@ -229,7 +229,7 @@ sh tests/run_all.sh           # никогда не голый `flutter test` �
 
 **Android-приложение:** Android 7.0+ (API 24). Собрано на Flutter 3.44+.
 
-**iOS-приложение:** iOS 14+; пока не распространяется (см. выше).
+**iOS-приложение:** iOS 15+; в [App Store](https://apps.apple.com/app/id6834910809) как CimBar Scanner.
 
 ---
 
